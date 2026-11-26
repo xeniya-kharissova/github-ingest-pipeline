@@ -3,28 +3,37 @@ from collections.abc import Iterator
 
 import requests
 
+from src.decorators import retry
+
 logger = logging.getLogger(__name__)
 
-def _fetch_page(session : requests.Session, url : str, params : dict[str, str | int ] | None = None) -> requests.Response:
+
+@retry(retries=3, delay=2)
+def _fetch_page(
+    session: requests.Session, url: str, params: dict[str, str | int] | None = None
+) -> requests.Response:
     response = session.get(
         url,
         params=params,
-        timeout=(5, 15),
+        timeout=(0.001, 0.001),
     )
     limit = response.headers.get("X-RateLimit-Limit")
     current_limit = response.headers.get("X-RateLimit-Remaining")
     logger.info(
-        f"STATUS CODE: {response.status_code} | Remaining: {current_limit} / {limit} | Response length: {len(response.text)} "
+        f"STATUS CODE: {response.status_code} |  "
+        f"Remaining: {current_limit} / {limit} | "
+        f"Response length: {len(response.text)}"
     )
     response.raise_for_status()
     return response
+
 
 def fetch_pages(
     token: str, query: str = "language:python", per_page: int = 3, max_pages: int = 3
 ) -> Iterator[str]:
     if not 0 < per_page <= 100:
-        logger.error("Per_page must be between 0 and 100")
-        raise ValueError("Per_page must be between 0 and 100")
+        logger.error("Per_page must be between 1 and 100")
+        raise ValueError("Per_page must be between 1 and 100")
     if max_pages <= 0:
         logger.error("Max_pages must be more than 0")
         raise ValueError("Max_pages must be more than 0")
@@ -39,7 +48,7 @@ def fetch_pages(
         )
 
         for _ in range(max_pages):
-            response = _fetch_page(session,url,params)
+            response = _fetch_page(session, url, params)
             yield response.text
             next_link = response.links.get("next")
             url = next_link["url"] if next_link else None
