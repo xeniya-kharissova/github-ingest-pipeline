@@ -5,6 +5,19 @@ import requests
 
 logger = logging.getLogger(__name__)
 
+def _fetch_page(session : requests.Session, url : str, params : dict[str, str | int ] | None = None) -> requests.Response:
+    response = session.get(
+        url,
+        params=params,
+        timeout=(5, 15),
+    )
+    limit = response.headers.get("X-RateLimit-Limit")
+    current_limit = response.headers.get("X-RateLimit-Remaining")
+    logger.info(
+        f"STATUS CODE: {response.status_code} | Remaining: {current_limit} / {limit} | Response length: {len(response.text)} "
+    )
+    response.raise_for_status()
+    return response
 
 def fetch_pages(
     token: str, query: str = "language:python", per_page: int = 3, max_pages: int = 3
@@ -25,17 +38,8 @@ def fetch_pages(
             }
         )
 
-        for _g in range(max_pages):
-            response = session.get(
-                url,
-                params=params,
-                timeout=(5, 15),
-            )
-            limit = response.headers.get("X-RateLimit-Limit")
-            current_limit = response.headers.get("X-RateLimit-Remaining")
-            logger.info(
-                f"STATUS CODE: {response.status_code} | Remaining: {current_limit} / {limit} | Response length: {len(response.text)} "
-            )
+        for _ in range(max_pages):
+            response = _fetch_page(session,url,params)
             yield response.text
             next_link = response.links.get("next")
             url = next_link["url"] if next_link else None
