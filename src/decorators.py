@@ -27,7 +27,7 @@ def retry(retries: int = 3, delay: float = 2.00):
                             f"Function {func.__name__} failed after all attempts"
                         )
                         raise
-                    
+
                     idle_time = delay * (2 ** (attempt - 1))
                     logger.info(f"Wait time: {idle_time} seconds")
                     time.sleep(idle_time)

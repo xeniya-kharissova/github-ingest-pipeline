@@ -15,7 +15,7 @@ def _fetch_page(
     response = session.get(
         url,
         params=params,
-        timeout=(0.001, 0.001),
+        timeout=(5, 15),
     )
     limit = response.headers.get("X-RateLimit-Limit")
     current_limit = response.headers.get("X-RateLimit-Remaining")
