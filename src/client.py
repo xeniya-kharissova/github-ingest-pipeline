@@ -29,7 +29,11 @@ def _fetch_page(
 
 
 def fetch_pages(
-    token: str, query: str = "language:python", per_page: int = 3, max_pages: int = 3, session : requests.Session | None = None
+    token: str,
+    query: str = "language:python",
+    per_page: int = 3,
+    max_pages: int = 3,
+    session: requests.Session | None = None,
 ) -> Iterator[str]:
     if not 0 < per_page <= 100:
         logger.error("Per_page must be between 1 and 100")
@@ -44,10 +48,10 @@ def fetch_pages(
         session = requests.Session()
     try:
         session.headers.update(
-        {
-            "Accept": "application/vnd.github+json",
-            "Authorization": f"Bearer {token}",
-        }
+            {
+                "Accept": "application/vnd.github+json",
+                "Authorization": f"Bearer {token}",
+            }
         )
 
         for _ in range(max_pages):
