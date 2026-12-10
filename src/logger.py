@@ -14,7 +14,7 @@ def logs_config() -> None:
         handlers=[
             logging.StreamHandler(),
             RotatingFileHandler(
-                log_path, maxBytes=200, backupCount=2, encoding="utf-8"
+                log_path, maxBytes=1_000_000, backupCount=3, encoding="utf-8"
             ),
         ],
     )
