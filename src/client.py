@@ -20,16 +20,20 @@ def _fetch_page(
     limit = response.headers.get("X-RateLimit-Limit")
     current_limit = response.headers.get("X-RateLimit-Remaining")
     logger.info(
-        f"STATUS CODE: {response.status_code} |  "
-        f"Remaining: {current_limit} / {limit} | "
-        f"Response length: {len(response.text)}"
+        f"STATUS CODE: {response.status_code} |  Response length: {len(response.text)}"
     )
+    if limit and current_limit:
+        logger.info(f"Remaining: {current_limit} / {limit} | ")
     response.raise_for_status()
     return response
 
 
 def fetch_pages(
-    token: str, query: str = "language:python", per_page: int = 3, max_pages: int = 3
+    token: str,
+    query: str = "language:python",
+    per_page: int = 3,
+    max_pages: int = 3,
+    session: requests.Session | None = None,
 ) -> Iterator[str]:
     if not 0 < per_page <= 100:
         logger.error("Per_page must be between 1 and 100")
@@ -39,7 +43,10 @@ def fetch_pages(
         raise ValueError("Max_pages must be more than 0")
     url = "https://api.github.com/search/repositories"
     params = {"q": query, "sort": "stars", "per_page": per_page}
-    with requests.Session() as session:
+    owns_session = session is None
+    if owns_session:
+        session = requests.Session()
+    try:
         session.headers.update(
             {
                 "Accept": "application/vnd.github+json",
@@ -56,3 +63,6 @@ def fetch_pages(
             if not url:
                 logger.info("No more pages available")
                 break
+    finally:
+        if owns_session:
+            session.close()
